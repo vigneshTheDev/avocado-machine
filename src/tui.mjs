@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {Marked} from 'marked';
 import {markedTerminal} from 'marked-terminal';
-import {collections, gradeProblem, isDue, localDate, problems, runTests, searchGroups, solutionPath, startProblem, status, suggestions, testCommand} from './core.mjs';
+import {collectionProgress, collections, gradeProblem, isDue, localDate, problems, runTests, searchGroups, solutionPath, startProblem, status, suggestions, testCommand} from './core.mjs';
 
 const h = React.createElement;
 
@@ -162,6 +162,11 @@ function renderShortcuts(items) {
   );
 }
 
+function solvedLabel(items) {
+  const {solved, total} = collectionProgress(items);
+  return `${solved}/${total} solved`;
+}
+
 function renderCollectionRow(name, isSelected) {
   return h(Box, {
     key: name,
@@ -170,7 +175,9 @@ function renderCollectionRow(name, isSelected) {
     backgroundColor: isSelected ? 'cyan' : undefined
   },
     h(Text, {color: isSelected ? 'black' : 'cyan', bold: true, wrap: 'truncate-end'}, `${isSelected ? '›' : ' '} `),
-    h(Text, {color: isSelected ? 'black' : undefined, bold: isSelected, wrap: 'truncate-end'}, name)
+    h(Text, {color: isSelected ? 'black' : undefined, bold: isSelected, wrap: 'truncate-end'}, name),
+    h(Box, {flexGrow: 1, minWidth: 2}),
+    h(Text, {color: isSelected ? 'black' : undefined, dimColor: !isSelected, wrap: 'truncate-end'}, solvedLabel(problems(name)))
   );
 }
 
@@ -197,7 +204,7 @@ function renderCollectionsList(names, selectedIndex, capacity) {
   return elements;
 }
 
-function App({initialCollection, initialCount, initialMode = 'practice'}) {
+export function App({initialCollection, initialCount, initialMode = 'practice'}) {
   const {exit} = useApp();
   const {columns: termColumns = 80, rows: termRows = 24} = useWindowSize();
   const [screen, setScreen] = useState(initialCollection ? 'practice' : 'home');
@@ -384,7 +391,7 @@ function App({initialCollection, initialCount, initialMode = 'practice'}) {
   return h(Box, {flexDirection: 'column', width: termColumns, height: termRows, paddingX: 1},
     h(Box, {height: 2, flexDirection: 'column'},
       h(Text, {bold: true, color: 'green'}, '🥑 AVOCADO MACHINE  ·  local code kata practice'),
-      h(Text, {dimColor: true}, screen === 'practice' ? `${collection}  ·  TypeScript (ts)  ·  ${listLabel}  ·  ${items.length} problems` : screen === 'collections' ? 'Practice collections' : 'Home')),
+      h(Text, {dimColor: true}, screen === 'practice' ? `${collection}  ·  ${solvedLabel(items)}  ·  TypeScript (ts)  ·  ${listLabel}` : screen === 'collections' ? 'Practice collections' : 'Home')),
     screen === 'home' ? h(Box, {flexDirection: 'column', height: bodyHeight, borderStyle: 'round', borderColor: 'green', paddingX: 1, paddingY: 1},
       h(Text, {bold: true, color: 'green'}, 'Welcome to Avocado Machine'),
       h(Text, null, ''),

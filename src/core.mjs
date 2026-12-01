@@ -34,7 +34,7 @@ export function addDays(day, count) {
 }
 
 export function newMetadata(id, title) {
-  return {id, title, variants: {[defaultLanguage]: {runner, sm2: newSm2()}}};
+  return {id, title, variants: {[defaultLanguage]: {runner, solved: false, sm2: newSm2()}}};
 }
 
 function newSm2() {
@@ -88,6 +88,16 @@ export function problemById(collection, id) {
   const problem = problems(collection).find(item => item.id === Number(id));
   if (!problem) throw new Error(`Problem ${id} not found in ${collection}`);
   return problem;
+}
+
+export function collectionProgress(items) {
+  const unique = new Map(items.map(item => [item.dir ?? `${item.collection}/${item.id}`, item]));
+  const solved = [...unique.values()].filter(item => Object.values(item.variants).some(isVariantSolved)).length;
+  return {solved, total: unique.size};
+}
+
+function isVariantSolved(variant) {
+  return variant.solved ?? variant.sm2.lastGrade >= 3;
 }
 
 export function isDue(problem, today = localDate()) {
@@ -184,11 +194,13 @@ export function gradeProblem(collection, id, grade, today = localDate(), languag
   const sm2 = nextSm2(problem.variants[language].sm2, value, today);
   const target = path.join(problem.dir, 'metadata.json');
   const current = JSON.parse(fs.readFileSync(target, 'utf8'));
-  const metadata = {...current, variants: {...current.variants, [language]: {...current.variants[language], sm2}}};
+  const variant = current.variants[language];
+  const solved = isVariantSolved(variant) || value >= 3;
+  const metadata = {...current, variants: {...current.variants, [language]: {...variant, solved, sm2}}};
   const temp = path.join(problem.dir, `.metadata-${process.pid}-${Date.now()}.tmp`);
   fs.writeFileSync(temp, JSON.stringify(metadata, null, 2) + '\n');
   fs.renameSync(temp, target);
-  return {...problem, language, sm2};
+  return {...problem, variants: metadata.variants, language, sm2};
 }
 
 export function resetProgress(apply = false) {
@@ -223,7 +235,10 @@ export function resetProgress(apply = false) {
         fs.copyFileSync(source, target);
         fs.rmSync(archiveDir, {recursive: true, force: true});
       }
-      for (const variant of Object.values(metadata.variants)) variant.sm2 = newSm2();
+      for (const variant of Object.values(metadata.variants)) {
+        variant.sm2 = newSm2();
+        variant.solved = false;
+      }
       fs.writeFileSync(metadataPath, JSON.stringify(metadata, null, 2) + '\n');
     }
   }

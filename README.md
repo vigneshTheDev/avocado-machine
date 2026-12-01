@@ -27,7 +27,7 @@ Then reset every problem and language variant:
 avocado reset --yes
 ```
 
-This clears all SM-2 review history, replaces each `solution.ts` with its `solution.template.ts`, and deletes the files in `attempts/`. Problems shared across collections are reset once. Descriptions, tests, templates, and collection entries remain available. The changes are local to your fork; commit them if you want your fork to start from this clean state.
+This clears all SM-2 review history and solved achievements, replaces each `solution.ts` with its `solution.template.ts`, and deletes the files in `attempts/`. Problems shared across collections are reset once. Descriptions, tests, templates, and collection entries remain available. The changes are local to your fork; commit them if you want your fork to start from this clean state.
 
 ## Practice
 
@@ -43,6 +43,8 @@ avocado review dsa 15    # Show up to 15 due reviews
 ```
 
 Within the TUI, use `/practice`, `/new`, or `/review` to choose a collection, or add a collection and optional count, such as `/new dsa 15`. Use `/done 1 5` to grade a problem. The equivalent shell command is `avocado done dsa 1 5`. A grade is an integer from 0 (complete blackout) to 5 (easy recall). Grading is manual and is the only action that changes scheduling metadata. Grades belong to a language variant; the current runner and commands use TypeScript (`ts`).
+
+The collection picker and practice header show progress as `12/75 solved` for the whole collection, regardless of search or practice mode. A grade of 3–5 in any language marks a problem solved; later failed reviews preserve that achievement. Shared problems count in every collection containing them. Existing progress uses the latest recorded grade until a solved achievement has been recorded; earlier successes overwritten by failed reviews are not reconstructed. Running tests alone does not mark a problem solved.
 
 Use the arrow keys to highlight a problem. Press Enter to show its solution path, or `t` to run its tests immediately. To start a fresh attempt, press `a`: this explicitly saves a changed `ts/solution.ts` under `ts/attempts/` and copies `ts/solution.template.ts` into `ts/solution.ts`. An unchanged starter needs no archive. Press `x` to clear the test output. Press `s` to search the whole collection, including problems outside the initial suggestions; those extra matches appear under **In current collection**. Press `c` to clear search, `/` for commands, and `q` to quit.
 

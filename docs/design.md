@@ -24,6 +24,10 @@
 
 ## Completion and scheduling
 
+- A solved problem is defined in [the glossary](../GLOSSARY.md). Each collection picker row and the active collection header show `12/75 solved`, using the entire collection regardless of search filters or practice mode.
+- Solved progress is retained separately for each language variant. A problem counts once if any variant has been solved, and shared problems count in every collection containing them.
+- Existing progress is seeded from the latest recorded grade: grades 3–5 qualify. Earlier successes overwritten by later failures are not reconstructed from Git history; another successful grade establishes solved progress going forward.
+- After seeding, a successful grade preserves the solved achievement across later failed reviews. Running tests alone does not mark a problem solved. Explicitly resetting progress clears the affected solved achievements.
 - `/done 35 5` in the TUI records recall grade 5 for problem 35's TypeScript variant in the active collection. It can grade any valid problem in that collection, including one outside the displayed list. The equivalent shell command is `avocado done dsa 35 5`; it can grade a valid problem in that collection without reopening the TUI. Future language variants keep separate grades and schedules.
 - Grades are integers from 0 through 5. Scheduling metadata changes only when a grade is submitted; selecting, editing, and running tests do not change it. A grade is not gated on test success.
 - SM-2 uses its ease-factor calculation and review intervals of 1 day, 6 days, then the prior interval multiplied by the ease factor. A grade below 3 restarts the interval sequence and schedules tomorrow, with no same-day repeat.

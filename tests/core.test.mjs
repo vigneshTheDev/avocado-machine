@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL, fileURLToPath} from 'node:url';
-import {newMetadata, nextSm2, problems, searchGroups, startProblemFiles, suggestions} from '../src/core.mjs';
+import {collectionProgress, newMetadata, nextSm2, problems, searchGroups, startProblemFiles, suggestions} from '../src/core.mjs';
 
 function item(id, dueDate = null) {
   const metadata = newMetadata(id, `Problem ${id}`);
@@ -140,6 +140,77 @@ test('a collection reference shares the target files and review history', async 
   } finally {
     fs.rmSync(dir, {recursive: true, force: true});
   }
+});
+
+test('collection solved progress survives failed reviews, shares references, and clears on reset', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'avocado-solved-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'src'));
+    fs.copyFileSync(fileURLToPath(new URL('../src/core.mjs', import.meta.url)), path.join(dir, 'src', 'core.mjs'));
+    const isolated = await import(pathToFileURL(path.join(dir, 'src', 'core.mjs')).href);
+    isolated.addProblem('dsa', 'One');
+    isolated.addProblem('dsa', 'Two');
+    const alias = path.join(dir, 'collections', 'shared', '1-one');
+    fs.mkdirSync(alias, {recursive: true});
+    fs.writeFileSync(path.join(alias, 'metadata.json'), JSON.stringify({id: 1, title: 'One', ref: {collection: 'dsa', id: 1}}));
+    const progress = collection => isolated.collectionProgress(isolated.problems(collection));
+
+    assert.deepEqual(progress('dsa'), {solved: 0, total: 2});
+    isolated.gradeProblem('dsa', 1, 2);
+    assert.deepEqual(progress('dsa'), {solved: 0, total: 2});
+    isolated.gradeProblem('shared', 1, 3);
+    isolated.gradeProblem('dsa', 1, 0);
+    assert.deepEqual(progress('dsa'), {solved: 1, total: 2});
+    assert.deepEqual(progress('shared'), {solved: 1, total: 1});
+    isolated.gradeProblem('dsa', 2, 5);
+    isolated.gradeProblem('dsa', 2, 5);
+    assert.deepEqual(progress('dsa'), {solved: 2, total: 2});
+    isolated.resetProgress();
+    assert.deepEqual(progress('dsa'), {solved: 2, total: 2});
+    isolated.resetProgress(true);
+    assert.deepEqual(progress('dsa'), {solved: 0, total: 2});
+    assert.deepEqual(progress('shared'), {solved: 0, total: 1});
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('legacy successful grades count as solved and survive the next failed review without a read-time migration', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'avocado-legacy-solved-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'src'));
+    fs.copyFileSync(fileURLToPath(new URL('../src/core.mjs', import.meta.url)), path.join(dir, 'src', 'core.mjs'));
+    const isolated = await import(pathToFileURL(path.join(dir, 'src', 'core.mjs')).href);
+    const original = isolated.addProblem('dsa', 'One');
+    const metadataPath = path.join(original.dir, 'metadata.json');
+    const metadata = JSON.parse(fs.readFileSync(metadataPath, 'utf8'));
+    delete metadata.variants.ts.solved;
+    metadata.variants.ts.sm2.lastGrade = 4;
+    const before = JSON.stringify(metadata, null, 2) + '\n';
+    fs.writeFileSync(metadataPath, before);
+
+    assert.deepEqual(isolated.collectionProgress(isolated.problems('dsa')), {solved: 1, total: 1});
+    assert.equal(fs.readFileSync(metadataPath, 'utf8'), before);
+    const updated = isolated.gradeProblem('dsa', 1, 1);
+    assert.deepEqual(isolated.collectionProgress([updated]), {solved: 1, total: 1});
+    assert.deepEqual(isolated.collectionProgress(isolated.problems('dsa')), {solved: 1, total: 1});
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('collection progress counts distinct problems solved in any language and seeds only successful legacy grades', () => {
+  const first = {...item(1), dir: '/problems/one'};
+  first.variants.py = {solved: true, sm2: {lastGrade: 0}};
+  const alias = {...first, collection: 'shared', id: 10};
+  const legacy = [0, 1, 2, 3, 4, 5].map((grade, index) => {
+    const problem = item(index + 2);
+    delete problem.variants.ts.solved;
+    problem.variants.ts.sm2.lastGrade = grade;
+    return problem;
+  });
+  assert.deepEqual(collectionProgress([first, alias, ...legacy, item(8)]), {solved: 4, total: 8});
+  assert.deepEqual(collectionProgress([]), {solved: 0, total: 0});
 });
 
 test('reset previews and clears each underlying problem once', async () => {

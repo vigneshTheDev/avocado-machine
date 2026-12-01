@@ -1,81 +1,97 @@
 export default class LRU<K, V> {
-  private length = 0;
+  private list = new DoublyLinkedList<K, V>();
+  private lookup = new Map<K, ListNode<K, V>>();
 
-  private head: ListNode<V> | null = null;
-  private tail: ListNode<V> | null = null;
-
-  private lookup = new Map<K, ListNode<V>>();
-  private reverseLookup = new Map<ListNode<V>, K>();
   constructor(private capacity: number) {
-    if (capacity < 0 || capacity % 1 !== 0) throw new Error("Invalid Capacity");
+    if (typeof capacity !== "number") throw new Error();
+    if (capacity < 0 || capacity % 1 !== 0) throw new Error();
+    if (Object.is(capacity, NaN)) throw new Error();
+  }
+
+  get length() {
+    return this.lookup.size;
   }
 
   update(key: K, value: V): void {
     const node = this.lookup.get(key);
     if (node) {
       node.value = value;
-      this.detatch(node);
-      this.prepend(node);
-    } else {
-      const newNode = new ListNode(value);
-      this.prepend(newNode);
-
-      this.lookup.set(key, newNode);
-      this.reverseLookup.set(newNode, key);
-
-      this.trimCache();
+      this.list.remove(node);
+      this.list.addLast(node);
+      return;
     }
+
+    const newNode = new ListNode(key, value);
+    this.evict();
+
+    if (this.length === this.capacity) return;
+
+    this.lookup.set(key, newNode);
+    this.list.addLast(newNode);
   }
 
   get(key: K): V | undefined {
     const node = this.lookup.get(key);
     if (!node) return;
 
-    this.detatch(node);
-    this.prepend(node);
+    this.list.remove(node);
+    this.list.addLast(node);
+
     return node.value;
   }
 
-  private detatch(node: ListNode<V>) {
+  evict(): void {
+    if (this.length < this.capacity) return;
+
+    const node = this.list.removeFirst();
+    if (!node) return;
+    this.lookup.delete(node.key!);
+  }
+}
+
+class ListNode<K, V> {
+  next?: ListNode<K, V>;
+  prev?: ListNode<K, V>;
+  constructor(
+    public key?: K,
+    public value?: V,
+  ) {}
+}
+
+class DoublyLinkedList<K, V> {
+  private left = new ListNode<K, V>();
+  private right = new ListNode<K, V>();
+
+  constructor() {
+    this.left.next = this.right;
+    this.right.prev = this.left;
+  }
+
+  addLast(node: ListNode<K, V>): void {
+    const prev = this.right.prev!;
+
+    prev.next = node;
+    node.next = this.right;
+    node.prev = prev;
+    this.right.prev = node;
+  }
+
+  removeFirst(): ListNode<K, V> | undefined {
+    if (this.left.next === this.right) return;
+
+    const curr = this.left.next!;
+    this.remove(curr);
+    return curr;
+  }
+
+  remove(node: ListNode<K, V>): void {
     const prev = node.prev;
     const next = node.next;
-
-    node.next = null;
-    node.prev = null;
 
     if (prev) prev.next = next;
     if (next) next.prev = prev;
 
-    if (this.head === node) this.head = next;
-    if (this.tail === node) this.tail = prev;
-
-    this.length--;
+    node.next = undefined;
+    node.prev = undefined;
   }
-  private prepend(node: ListNode<V>) {
-    const head = this.head;
-    this.head = node;
-
-    node.next = head;
-    if (head) head.prev = node;
-    if (this.tail == null) this.tail = node;
-
-    this.length++;
-  }
-  private trimCache(): void {
-    if (this.length <= this.capacity || this.tail == null) return;
-
-    const tail = this.tail;
-    const key = this.reverseLookup.get(tail)!;
-
-    this.lookup.delete(key);
-    this.reverseLookup.delete(tail);
-
-    this.detatch(tail);
-  }
-}
-
-class ListNode<V> {
-  public next: ListNode<V> | null = null;
-  public prev: ListNode<V> | null = null;
-  constructor(public value: V) {}
 }

@@ -17,13 +17,13 @@ const cases = [
     "name": "baseline: [[5,5],10]"
   },
   {
-    "name": "negative complement after a prior duplicate",
+    "name": "duplicate pair alongside a negative value",
     "args": [
       [
         3,
         3,
         -2,
-        8
+        9
       ],
       6
     ],

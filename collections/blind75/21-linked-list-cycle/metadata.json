@@ -5,12 +5,12 @@
     "ts": {
       "runner": "typescript-vitest",
       "sm2": {
-        "repetitions": 4,
-        "easeFactor": 2.9000000000000004,
-        "intervalDays": 50,
-        "dueDate": "2026-12-26",
-        "lastGrade": 5,
-        "lastReviewedAt": "2026-11-06"
+        "repetitions": 5,
+        "easeFactor": 2.7600000000000002,
+        "intervalDays": 138,
+        "dueDate": "2027-04-18",
+        "lastGrade": 3,
+        "lastReviewedAt": "2026-12-01"
       }
     }
   }

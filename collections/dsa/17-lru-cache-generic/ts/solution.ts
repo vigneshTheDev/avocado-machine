@@ -1,12 +1,8 @@
 export default class LRU<K, V> {
-  private list = new DoublyLinkedList<K, V>();
   private lookup = new Map<K, ListNode<K, V>>();
+  private list = new DoublyLinkedList<K, V>();
 
-  constructor(private capacity: number) {
-    if (typeof capacity !== "number") throw new Error();
-    if (capacity < 0 || capacity % 1 !== 0) throw new Error();
-    if (Object.is(capacity, NaN)) throw new Error();
-  }
+  constructor(private capacity: number) {}
 
   get length() {
     return this.lookup.size;
@@ -17,17 +13,17 @@ export default class LRU<K, V> {
     if (node) {
       node.value = value;
       this.list.remove(node);
-      this.list.addLast(node);
+      this.list.pushRight(node);
       return;
     }
 
     const newNode = new ListNode(key, value);
     this.evict();
 
-    if (this.length === this.capacity) return;
+    if (this.length >= this.capacity) return;
 
+    this.list.pushRight(newNode);
     this.lookup.set(key, newNode);
-    this.list.addLast(newNode);
   }
 
   get(key: K): V | undefined {
@@ -35,17 +31,17 @@ export default class LRU<K, V> {
     if (!node) return;
 
     this.list.remove(node);
-    this.list.addLast(node);
-
+    this.list.pushRight(node);
     return node.value;
   }
 
-  evict(): void {
+  private evict() {
     if (this.length < this.capacity) return;
 
-    const node = this.list.removeFirst();
+    const node = this.list.popLeft();
     if (!node) return;
-    this.lookup.delete(node.key!);
+
+    this.lookup.delete(node.key);
   }
 }
 
@@ -53,43 +49,52 @@ class ListNode<K, V> {
   next?: ListNode<K, V>;
   prev?: ListNode<K, V>;
   constructor(
-    public key?: K,
-    public value?: V,
+    public key: K,
+    public value: V,
   ) {}
 }
 
 class DoublyLinkedList<K, V> {
-  private left = new ListNode<K, V>();
-  private right = new ListNode<K, V>();
+  private left = new ListNode<K, V>("", "");
+  private right = new ListNode<K, V>("", "");
 
   constructor() {
     this.left.next = this.right;
     this.right.prev = this.left;
   }
 
-  addLast(node: ListNode<K, V>): void {
+  pushRight(node: ListNode<K, V>) {
     const prev = this.right.prev!;
-
     prev.next = node;
-    node.next = this.right;
-    node.prev = prev;
     this.right.prev = node;
+    node.prev = prev;
+    node.next = this.right;
   }
 
-  removeFirst(): ListNode<K, V> | undefined {
+  popLeft(): ListNode<K, V> | undefined {
     if (this.left.next === this.right) return;
 
     const curr = this.left.next!;
-    this.remove(curr);
+    const next = curr.next!;
+    const prev = this.left;
+
+    prev.next = next;
+    next.prev = prev;
+
+    curr.next = undefined;
+    curr.prev = undefined;
     return curr;
   }
 
   remove(node: ListNode<K, V>): void {
     const prev = node.prev;
     const next = node.next;
+    if (!prev || !next) {
+      throw new Error("prev or next missing for node");
+    }
 
-    if (prev) prev.next = next;
-    if (next) next.prev = prev;
+    prev.next = next;
+    next.prev = prev;
 
     node.next = undefined;
     node.prev = undefined;

@@ -174,11 +174,6 @@ test("object keys use identity rather than structural equality", () => {
   expect(cache.get(a)).toBe("a");
 });
 
-// Defensive API behavior beyond the exercise's nonnegative integer input contract.
-test.each([-1, -0.5, 0.5, 1.5, NaN, Infinity, -Infinity])("rejects invalid capacity %s", (capacity) => {
-  expect(() => new LRU<string, number>(capacity)).toThrow();
-});
-
 test.each([0, 1, 2, 3])("matches a Map-based model over seeded random operations at capacity %i", (capacity) => {
   // Deterministic PRNG so failures are reproducible.
   let seed = 0x1badb002 + capacity;

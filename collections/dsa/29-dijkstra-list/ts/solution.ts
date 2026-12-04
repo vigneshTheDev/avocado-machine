@@ -8,51 +8,47 @@ export default function dijkstra_list(
   if (source === sink) return [source];
 
   const seen = new Array(graph.length).fill(false);
-  const dist = new Array(graph.length).fill(Infinity);
   const prev = new Array(graph.length).fill(-1);
+  const dist = new Array(graph.length).fill(Infinity);
 
   dist[source] = 0;
 
-  while (hasUnvisited(seen, dist)) {
-    const curr = lowestDistance(seen, dist);
-    seen[curr] = true;
-    const adjs = graph[curr];
-    for (let i = 0; i < adjs.length; i++) {
-      const edge = adjs[i];
-      const d = dist[curr] + edge.weight;
-      if (dist[edge.to] > d) {
-        dist[edge.to] = d;
-        prev[edge.to] = curr;
+  while (hasUnseenNodes(seen, dist)) {
+    const lo = nearestNode(seen, dist);
+    seen[lo] = true;
+
+    const adjs = graph[lo];
+    for (let edge of adjs) {
+      if (dist[edge.to] > dist[lo] + edge.weight) {
+        dist[edge.to] = dist[lo] + edge.weight;
+        prev[edge.to] = lo;
       }
     }
   }
 
   if (prev[sink] === -1) return [];
 
+  let out: number[] = [];
   let curr = sink;
-  const out: number[] = [];
-
   while (prev[curr] !== -1) {
     out.push(curr);
     curr = prev[curr];
   }
-
   out.push(source);
   return out.toReversed();
 }
 
-function hasUnvisited(seen: boolean[], dist: number[]): boolean {
-  return seen.some((s, i) => dist[i] < Infinity && !s);
+function hasUnseenNodes(seen: boolean[], dist: number[]): boolean {
+  return seen.some((s, i) => !s && dist[i] < Infinity);
 }
 
-function lowestDistance(seen: boolean[], dist: number[]): number {
-  let lo = Infinity;
+function nearestNode(seen: boolean[], dist: number[]): number {
+  let minDist = Infinity;
   let idx = -1;
-  for (let i = 0; i < dist.length; i++) {
+  for (let i = 0; i < seen.length; i++) {
     if (seen[i]) continue;
-
-    if (dist[i] < lo) {
-      lo = dist[i];
+    if (dist[i] < minDist) {
+      minDist = dist[i];
       idx = i;
     }
   }

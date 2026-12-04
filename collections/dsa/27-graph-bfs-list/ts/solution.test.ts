@@ -101,7 +101,7 @@ test("returns a fewest-edge path on seeded random directed graphs", () => {
     const dist = hopDistances(graph, source);
     for (let needle = 0; needle < size; needle++) {
       const path = bfs(graph, source, needle);
-      const where = `round ${round}, ${source} -> ${needle}`;
+      const where = `round ${round}, ${source} -> ${needle}, path: ${path?.length}, dist: ${dist[needle]}`;
       if (dist[needle] === Infinity) {
         expect(path, where).toBeNull();
         continue;

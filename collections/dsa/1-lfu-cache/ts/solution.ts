@@ -1,9 +1,8 @@
 export class LFU<T> {
   private length = 0;
-
+  private minFreq = 1;
   private lookup = new Map<string, ListNode<T>>();
   private freqMap = new Map<number, DoublyLinkedList<T>>();
-  private leastFreq = 1;
 
   constructor(private capacity: number) {}
 
@@ -16,150 +15,128 @@ export class LFU<T> {
     if (!node) return null;
 
     const freq = node.freq;
-    const list = this.freqMap.get(freq);
-
     node.freq++;
+
+    const list = this.freqMap.get(freq)!;
+    list.remove(node);
+
     const newList = this.freqMap.get(node.freq) || new DoublyLinkedList<T>();
     this.freqMap.set(node.freq, newList);
+    newList.pushRight(node);
 
-    if (!list)
-      throw new Error(
-        "Missing list for the frequency. Lookup and Frequency map might be out of sync",
-      );
-
-    list.detatch(node);
-    newList.push(node);
-
-    if (list.size === 0) {
+    if (freq === this.minFreq && list.length === 0) {
+      this.minFreq++;
       this.freqMap.delete(freq);
-      if (this.leastFreq === freq) this.leastFreq++;
     }
     return node.value;
   }
 
   put(key: string, value: T) {
+    if (this.capacity === 0) return;
+
     const node = this.lookup.get(key);
-    if (!node) {
-      const newNode = new ListNode(value, key);
+    if (node) {
+      node.value = value;
+      const freq = node.freq;
+      const list = this.freqMap.get(freq)!;
+      list.remove(node);
 
-      this.evict();
-      if (this.length >= this.capacity) return;
+      node.freq++;
+      const newList = this.freqMap.get(node.freq) || new DoublyLinkedList<T>();
+      this.freqMap.set(node.freq, newList);
+      newList.pushRight(node);
 
-      const list = this.freqMap.get(1) || new DoublyLinkedList<T>();
-      this.freqMap.set(1, list);
-
-      list.push(newNode);
-      this.lookup.set(key, newNode);
-      this.length++;
-      this.leastFreq = 1;
+      if (freq === this.minFreq && list.length === 0) {
+        this.minFreq++;
+        this.freqMap.delete(freq);
+      }
 
       return;
     }
 
-    const freq = node.freq;
-    const list = this.freqMap.get(freq);
+    this.evict();
 
-    if (!list)
-      throw new Error(
-        "Missing list for the frequency. Lookup and Frequency map might be out of sync",
-      );
+    const list = this.freqMap.get(1) || new DoublyLinkedList();
+    this.freqMap.set(1, list);
 
-    node.freq++;
-    node.value = value;
-    const newList = this.freqMap.get(node.freq) || new DoublyLinkedList();
-    this.freqMap.set(node.freq, newList);
+    const newNode = new ListNode(key, value);
+    list.pushRight(newNode);
+    this.lookup.set(key, newNode);
 
-    list.detatch(node);
-    newList.push(node);
-
-    if (list.size === 0) {
-      this.freqMap.delete(freq);
-      if (this.leastFreq === freq) this.leastFreq++;
-    }
-  }
-
-  private evict(): void {
-    if (this.length < this.capacity || this.length === 0) return;
-
-    const list = this.freqMap.get(this.leastFreq);
-    if (!list) throw new Error("Missing list");
-
-    const node = list.pop();
-    if (!node) throw new Error("Eviction failed");
-
-    this.length--;
-    this.lookup.delete(node.key);
-
-    if (list.size === 0) {
-      this.freqMap.delete(this.leastFreq);
-
-      if (this.length)
-        while (!this.freqMap.has(this.leastFreq)) this.leastFreq++;
-    }
-  }
-}
-
-class DoublyLinkedList<T> {
-  private length = 0;
-  private head: ListNode<T> | null = null;
-  private tail: ListNode<T> | null = null;
-
-  constructor() {}
-
-  get size() {
-    return this.length;
-  }
-
-  public push(node: ListNode<T>): void {
+    this.minFreq = 1;
     this.length++;
-    if (this.head == null || this.tail == null) {
-      this.head = this.tail = node;
-      return;
+  }
+
+  private evict() {
+    if (this.length < this.capacity) return;
+
+    const list = this.freqMap.get(this.minFreq);
+    if (!list) return;
+
+    const node = list.popLeft();
+    if (!node) return;
+
+    this.lookup.delete(node.key);
+    this.length--;
+    if (list.length === 0 && this.length) {
+      this.freqMap.delete(this.minFreq);
+      while (this.freqMap.get(this.minFreq)) this.minFreq++;
     }
-
-    this.tail.next = node;
-    node.prev = this.tail;
-    this.tail = node;
-  }
-
-  public pop(): ListNode<T> | null {
-    if (!this.head || !this.tail) return null;
-
-    const head = this.head;
-    this.head = head.next;
-    if (this.head) this.head.prev = null;
-    if (this.tail === head) this.tail = null;
-
-    this.length--;
-    head.next = null;
-
-    return head;
-  }
-
-  public detatch(node: ListNode<T>): void {
-    const next = node.next;
-    const prev = node.prev;
-
-    if (prev) prev.next = next;
-    if (next) next.prev = prev;
-
-    node.next = null;
-    node.prev = null;
-
-    if (this.head === node) this.head = next;
-    if (this.tail === node) this.head = prev;
-
-    this.length--;
   }
 }
 
 class ListNode<T> {
-  prev: ListNode<T> | null = null;
-  next: ListNode<T> | null = null;
+  prev?: ListNode<T>;
+  next?: ListNode<T>;
   freq = 1;
 
   constructor(
-    public value: T,
     public key: string,
+    public value: T,
   ) {}
+}
+
+class DoublyLinkedList<T> {
+  private left = new ListNode("", 0 as T);
+  private right = new ListNode("", 0 as T);
+
+  private size = 0;
+
+  constructor() {
+    this.left.next = this.right;
+    this.right.prev = this.left;
+  }
+
+  get length() {
+    return this.size;
+  }
+
+  pushRight(node: ListNode<T>): void {
+    const prev = this.right.prev!;
+    prev.next = node;
+    node.next = this.right;
+    node.prev = prev;
+    this.right.prev = node;
+    this.size++;
+  }
+
+  popLeft(): ListNode<T> | undefined {
+    if (this.left.next === this.right) return;
+
+    const curr = this.left.next!;
+    this.remove(curr);
+    return curr;
+  }
+
+  remove(node: ListNode<T>): void {
+    const next = node.next;
+    const prev = node.prev;
+
+    if (next) next.prev = prev;
+    if (prev) prev.next = next;
+
+    node.next = undefined;
+    node.prev = undefined;
+    this.size--;
+  }
 }

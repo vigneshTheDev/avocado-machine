@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { Suspense, startTransition, use, useState } from "react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { useDebouncedCallback } from "./solution";
 
 beforeEach(() => {
@@ -92,6 +93,71 @@ test("unmounting cancels the pending call", () => {
   vi.advanceTimersByTime(300);
 
   expect(callback).not.toHaveBeenCalled();
+});
+
+test("later calls use a changed delay", () => {
+  const callback = vi.fn();
+  const { result, rerender } = renderHook(
+    ({ delayMs }) => useDebouncedCallback(callback, delayMs),
+    { initialProps: { delayMs: 300 } },
+  );
+
+  rerender({ delayMs: 1000 });
+  result.current("query");
+  vi.advanceTimersByTime(300);
+  expect(callback).not.toHaveBeenCalled();
+
+  vi.advanceTimersByTime(700);
+  expect(callback).toHaveBeenCalledTimes(1);
+  expect(callback).toHaveBeenCalledWith("query");
+});
+
+test("keeps working when Strict Mode remounts it in development", () => {
+  const callback = vi.fn();
+  const { result } = renderHook(() => useDebouncedCallback(callback, 300), {
+    reactStrictMode: true,
+  });
+
+  result.current("query");
+  vi.advanceTimersByTime(300);
+
+  expect(callback).toHaveBeenCalledTimes(1);
+  expect(callback).toHaveBeenCalledWith("query");
+});
+
+test("a render that never commits does not change the pending callback", async () => {
+  const searchAll = vi.fn();
+  const searchArchived = vi.fn();
+  const neverLoads = new Promise<never>(() => {});
+  let debouncedSearch!: (query: string) => void;
+  let showArchived!: () => void;
+
+  function Results({ scope }: { scope: "all" | "archived" }) {
+    debouncedSearch = useDebouncedCallback(scope === "all" ? searchAll : searchArchived, 300);
+    if (scope === "archived") use(neverLoads); // suspends after the hook has run
+    return <p>Scope: {scope}</p>;
+  }
+
+  function App() {
+    const [scope, setScope] = useState<"all" | "archived">("all");
+    showArchived = () => startTransition(() => setScope("archived"));
+    return (
+      <Suspense fallback={<p>Loading</p>}>
+        <Results scope={scope} />
+      </Suspense>
+    );
+  }
+
+  render(<App />);
+  debouncedSearch("react");
+  await act(async () => showArchived());
+
+  // The transition rendered with searchArchived, suspended, and was never shown.
+  expect(screen.getByText("Scope: all")).toBeTruthy();
+
+  vi.advanceTimersByTime(300);
+  expect(searchArchived).not.toHaveBeenCalled();
+  expect(searchAll).toHaveBeenCalledWith("react");
 });
 
 function Typeahead({ search }: { search: (query: string) => void }) {

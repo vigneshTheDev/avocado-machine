@@ -9,8 +9,11 @@ The hook must also behave correctly across renders:
 - The returned function keeps the same identity across re-renders while `delayMs` is unchanged, so it is safe in dependency arrays and as a prop.
 - When the component re-renders with a new `callback` during a wait, the pending call runs the newest `callback`. Receiving a new `callback` does not restart the wait.
 - Unmounting cancels any pending call.
+- When `delayMs` changes, later calls wait for the new delay. The tests do not specify what happens to a call already pending at that moment.
+- A render that React abandons without committing, such as a transition that suspends, must not change which `callback` a pending call runs. Only committed renders count.
+- The hook keeps working when Strict Mode mounts, unmounts, and remounts it in development.
 
-Assume `delayMs` is a non-negative number. Leading-edge calls, a maximum wait, and `cancel`/`flush` helpers are out of scope. The tests do not specify what happens to a pending call when `delayMs` changes.
+Assume `delayMs` is a non-negative number. Leading-edge calls, a maximum wait, and `cancel`/`flush` helpers are out of scope.
 
 Example:
 

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL, fileURLToPath} from 'node:url';
-import {collectionProgress, newMetadata, nextSm2, problems, searchGroups, startProblemFiles, suggestions} from '../src/core.mjs';
+import {collectionProgress, newMetadata, nextSm2, problems, root, searchGroups, startProblemFiles, suggestions, testCommand} from '../src/core.mjs';
 
 function item(id, dueDate = null) {
   const metadata = newMetadata(id, `Problem ${id}`);
@@ -88,6 +88,22 @@ test('starting a new scaffold skips a redundant archive of its untouched starter
     const result = startProblemFiles({dir, variants: {ts: {sm2: {lastGrade: null}}}});
     assert.equal(result.archive, null);
     assert.equal(fs.existsSync(path.join(dir, 'ts', 'attempts')), false);
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('a React runner keeps the ts variant but uses tsx files and archives', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'avocado-react-'));
+  try {
+    fs.mkdirSync(path.join(dir, 'ts'));
+    fs.writeFileSync(path.join(dir, 'ts', 'solution.template.tsx'), 'export {};\n');
+    fs.writeFileSync(path.join(dir, 'ts', 'solution.tsx'), 'export const answer = 42;\n');
+    const problem = {dir, language: 'ts', variants: {ts: {runner: 'typescript-react-vitest', sm2: {lastGrade: null}}}};
+    const result = startProblemFiles(problem, new Date('2026-12-08T12:00:00.000Z'));
+    assert.equal(result.solution, path.join(dir, 'ts', 'solution.tsx'));
+    assert.equal(path.extname(result.archive), '.tsx');
+    assert.match(testCommand({...problem, dir: path.join(root, 'x')}), /x\/ts\/solution\.test\.tsx$/);
   } finally {
     fs.rmSync(dir, {recursive: true, force: true});
   }

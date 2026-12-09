@@ -20,6 +20,9 @@ A permanent numeric identifier for a collection entry. The collection and number
 **Language variant**:
 A version of a problem practiced in one programming language, with its own tests, starter template, solution file, and review schedule.
 
+**Runner**:
+The tool setup that a language variant uses to run its tests, which also fixes its file extensions. TypeScript variants use `typescript-vitest` (`.ts`) or, for React exercises, `typescript-react-vitest` (`.tsx` in a jsdom environment).
+
 **Starter template**:
 The starting code for a new practice attempt in a language variant.
 _Avoid_: Reference solution

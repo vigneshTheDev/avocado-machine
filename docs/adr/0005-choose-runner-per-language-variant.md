@@ -1,0 +1,3 @@
+# Choose the runner per language variant
+
+React exercises are written in TypeScript but need `.tsx` files, a DOM test environment, and React Testing Library. Rather than adding a `tsx` language with its own folder and review schedule, React problems keep the `ts` language variant and name a different runner, `typescript-react-vitest`, in their metadata. The runner, not the language, decides the solution, template, test, and archive file extensions. Recalling a hook is still TypeScript recall, so a separate schedule would add CLI and TUI complexity without a meaningful distinction. This refines [ADR 0003](./0003-group-files-and-reviews-by-language.md): language folders still group files and reviews, while each variant chooses how its files are run.

@@ -7,11 +7,15 @@ export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const collectionsRoot = path.join(root, 'collections');
 export const runner = 'typescript-vitest';
 export const defaultLanguage = 'ts';
-const runners = {ts: {name: runner, extension: 'ts', testFile: 'solution.test.ts'}};
+const runners = {
+  [runner]: {language: 'ts', extension: 'ts', testFile: 'solution.test.ts'},
+  'typescript-react-vitest': {language: 'ts', extension: 'tsx', testFile: 'solution.test.tsx'},
+};
 
 function languageFiles(problem, language = defaultLanguage) {
-  const config = runners[language];
-  if (!config || !problem.variants?.[language]) throw new Error(`Unsupported language for #${problem.id}: ${language}`);
+  const variant = problem.variants?.[language];
+  const config = runners[variant?.runner ?? runner];
+  if (!variant || config?.language !== language) throw new Error(`Unsupported language for #${problem.id}: ${language}`);
   const dir = path.join(problem.dir, language);
   return {dir, source: path.join(dir, `solution.template.${config.extension}`), target: path.join(dir, `solution.${config.extension}`), test: path.join(dir, config.testFile), extension: config.extension};
 }
@@ -79,7 +83,7 @@ function readCollectionEntry(collection, entryName, seen) {
   if (!metadata.variants || !Object.keys(metadata.variants).length) throw new Error(`Missing language variants in ${dir}`);
   if (!metadata.variants[defaultLanguage]) throw new Error(`Missing default language in ${dir}: ${defaultLanguage}`);
   for (const [language, variant] of Object.entries(metadata.variants)) {
-    if (runners[language]?.name !== variant.runner || !variant.sm2) throw new Error(`Unsupported runner in ${dir}: ${variant.runner}`);
+    if (runners[variant.runner]?.language !== language || !variant.sm2) throw new Error(`Unsupported runner in ${dir}: ${variant.runner}`);
   }
   return {...metadata, dir, collection, language: defaultLanguage, runner: metadata.variants[defaultLanguage]?.runner, sm2: metadata.variants[defaultLanguage]?.sm2};
 }

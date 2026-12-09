@@ -21,6 +21,8 @@
   },
   "homepage": "https://github.com/vigneshTheDev/avocado-machine#readme",
   "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "jsdom": "^31.0.1",
     "vitest": "^4.1.10"
   },
   "dependencies": {

@@ -27,7 +27,7 @@ Then reset every problem and language variant:
 avocado reset --yes
 ```
 
-This clears all SM-2 review history and solved achievements, replaces each `solution.ts` with its `solution.template.ts`, and deletes the files in `attempts/`. Problems shared across collections are reset once. Descriptions, tests, templates, and collection entries remain available. The changes are local to your fork; commit them if you want your fork to start from this clean state.
+This clears all SM-2 review history and solved achievements, replaces each `solution.ts` (or `solution.tsx`) with its starter template, and deletes the files in `attempts/`. Problems shared across collections are reset once. Descriptions, tests, templates, and collection entries remain available. The changes are local to your fork; commit them if you want your fork to start from this clean state.
 
 ## Practice
 
@@ -55,6 +55,8 @@ Use the arrow keys to highlight a problem. Press Enter to show its solution path
 `collections/grind75` contains the [Grind 75](https://www.techinterviewhandbook.org/grind75/?weeks=8&hours=8&grouping=none) selection for 8 weeks at 8 hours per week. Its 75 entries are numbered by topic, with titles such as `Array: Two Sum (Easy)`. Forty entries reference Blind 75 problems, so their solution files and review schedules are shared. The other 35 have their own descriptions, TypeScript starters, and tests.
 
 `collections/grindall` contains all 169 questions shown by [Grind 75 at 4 weeks and 40 hours per week](https://www.techinterviewhandbook.org/grind75/?hours=40&weeks=4&grouping=topics). Its numbers follow the site's topic-grouped order, and titles include topic and difficulty. It directly references the original exercise for 105 questions already in Blind 75 or Grind 75; the other 64 have local practice files.
+
+`collections/react` contains React exercises. Its first entry, `useDebouncedCallback (Debounced Typeahead)`, asks for a debounced callback hook and tests it with React Testing Library and fake timers. React problems keep the `ts` language variant but use the `typescript-react-vitest` runner, so their files are `solution.tsx`, `solution.template.tsx`, and `solution.test.tsx`. See the [React inventory](collections/react/README.md).
 
 Language files live under short, lowercase language folders: `ts/` today, with `py/` and `go/` reserved for future runners. A collection entry has its own number and display title; referenced entries use the underlying problem's description and language files. Each language folder holds its own starter, solution, tests, and attempt archive. The underlying problem's `metadata.json` keeps a separate review schedule for each language. Python and Go execution are not implemented yet.
 
